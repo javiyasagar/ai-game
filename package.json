@@ -1,0 +1,10 @@
+{
+  "name": "bug-and-brew",
+  "version": "1.0.0",
+  "description": "Bug and Brew - Phase 1: 3D Commute & Office Game",
+  "scripts": {
+    "start:backend": "cd backend && node server.js",
+    "start:frontend": "cd frontend && npm run dev",
+    "build:frontend": "cd frontend && npm run build"
+  }
+}
