@@ -4,7 +4,7 @@
     <div class="canvas-wrapper" ref="canvasContainer">
       <canvas ref="threeCanvas"></canvas>
       <div class="canvas-hint">
-        <span class="hint-icon">🔄</span> Drag to rotate character
+        <span class="hint-icon">🔄</span> Drag to rotate 3D character preview
       </div>
     </div>
 
@@ -50,7 +50,7 @@
               <span class="gender-icon">👨‍💻</span>
               <div class="gender-info">
                 <strong>Male Dev</strong>
-                <small>Hoodie & Quiff</small>
+                <small>Hoodie, Quiff & Headset</small>
               </div>
             </button>
             <button 
@@ -62,7 +62,7 @@
               <span class="gender-icon">👩‍💻</span>
               <div class="gender-info">
                 <strong>Female Dev</strong>
-                <small>Jacket & Ponytail</small>
+                <small>Jacket, Ponytail & Glasses</small>
               </div>
             </button>
           </div>
@@ -125,7 +125,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import * as THREE from 'three';
 import { soundManager } from '../audio/soundManager';
 
@@ -159,15 +159,14 @@ const threeCanvas = ref(null);
 
 let scene, camera, renderer, animationFrameId;
 let characterGroup, pedestalGroup;
-let outfitMaterial, accentMaterial, hairMesh;
+let outfitMaterial, accentMaterial;
 let isDragging = false;
 let previousMousePosition = { x: 0, y: 0 };
-let characterBaseY = 0;
 
 function setGender(val) {
   soundManager.playClick();
   gender.value = val;
-  rebuildCharacter();
+  buildCharacter();
 }
 
 function setOutfitColor(color) {
@@ -190,11 +189,11 @@ function initThree() {
   const height = container.clientHeight;
 
   scene = new THREE.Scene();
-  scene.background = null; // transparent
+  scene.background = null;
 
-  camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-  camera.position.set(0, 1.3, 4.2);
-  camera.lookAt(0, 0.6, 0);
+  camera = new THREE.PerspectiveCamera(40, width / height, 0.05, 100);
+  camera.position.set(0, 1.35, 4.2);
+  camera.lookAt(0, 0.75, 0);
 
   renderer = new THREE.WebGLRenderer({
     canvas: threeCanvas.value,
@@ -203,62 +202,54 @@ function initThree() {
   });
   renderer.setSize(width, height);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  // Lighting
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
-  scene.add(ambientLight);
+  // Cinematic 3-point lighting for realistic character rendering
+  const ambient = new THREE.AmbientLight(0xffffff, 0.9);
+  scene.add(ambient);
 
-  const mainLight = new THREE.DirectionalLight(0xffeedd, 2.2);
-  mainLight.position.set(3, 5, 4);
-  mainLight.castShadow = true;
-  mainLight.shadow.mapSize.width = 1024;
-  mainLight.shadow.mapSize.height = 1024;
-  scene.add(mainLight);
+  const keyLight = new THREE.DirectionalLight(0xfff5ea, 2.4);
+  keyLight.position.set(3.5, 6, 4);
+  keyLight.castShadow = true;
+  scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0x38bdf8, 2.0);
-  rimLight.position.set(-3, 3, -3);
+  const fillLight = new THREE.DirectionalLight(0x38bdf8, 1.8);
+  fillLight.position.set(-3.5, 3, 2);
+  scene.add(fillLight);
+
+  const rimLight = new THREE.DirectionalLight(0xf59e0b, 2.2);
+  rimLight.position.set(0, 4, -4);
   scene.add(rimLight);
-
-  const warmUnderLight = new THREE.PointLight(0xf59e0b, 1.5, 6);
-  warmUnderLight.position.set(0, -0.2, 0);
-  scene.add(warmUnderLight);
 
   // Pedestal
   pedestalGroup = new THREE.Group();
-  const baseGeo = new THREE.CylinderGeometry(1.2, 1.3, 0.2, 32);
-  const baseMat = new THREE.MeshStandardMaterial({
-    color: 0x0f172a,
-    roughness: 0.3,
-    metalness: 0.8
-  });
-  const baseMesh = new THREE.Mesh(baseGeo, baseMat);
-  baseMesh.receiveShadow = true;
-  baseMesh.position.y = -0.1;
+  const baseMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.25, 1.35, 0.22, 36),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.8 })
+  );
+  baseMesh.position.y = -0.11;
   pedestalGroup.add(baseMesh);
 
-  // Glowing neon ring around pedestal
-  const ringGeo = new THREE.TorusGeometry(1.22, 0.04, 16, 64);
-  const ringMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4 });
-  const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-  ringMesh.rotation.x = Math.PI / 2;
-  ringMesh.position.y = -0.05;
-  pedestalGroup.add(ringMesh);
-
+  // Glowing neon ring
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(1.28, 0.04, 16, 64),
+    new THREE.MeshBasicMaterial({ color: 0x06b6d4 })
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = -0.05;
+  pedestalGroup.add(ring);
   scene.add(pedestalGroup);
 
-  // Build character
   buildCharacter();
 
-  // Mouse drag handlers
   container.addEventListener('mousedown', onMouseDown);
   window.addEventListener('mouseup', onMouseUp);
   window.addEventListener('mousemove', onMouseMove);
   container.addEventListener('touchstart', onTouchStart, { passive: true });
   window.addEventListener('touchend', onTouchEnd);
   window.addEventListener('touchmove', onTouchMove, { passive: true });
-
   window.addEventListener('resize', onWindowResize);
 
   animate();
@@ -266,228 +257,128 @@ function initThree() {
 
 function buildCharacter() {
   if (characterGroup) scene.remove(characterGroup);
-
   characterGroup = new THREE.Group();
-  characterBaseY = 0;
 
-  // Materials
-  const skinMat = new THREE.MeshStandardMaterial({
-    color: 0xffd1b3,
-    roughness: 0.6
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xffd1b3, roughness: 0.5 });
+  outfitMaterial = new THREE.MeshStandardMaterial({ color: outfitColor.value, roughness: 0.45, metalness: 0.1 });
+  accentMaterial = new THREE.MeshStandardMaterial({ color: accentColor.value, roughness: 0.25, metalness: 0.6 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
+
+  // Torso / Hoodie
+  const torsoWidth = gender.value === 'female' ? 0.44 : 0.5;
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(torsoWidth, 0.58, 0.28), outfitMaterial);
+  torso.position.y = 0.72;
+  torso.castShadow = true;
+  characterGroup.add(torso);
+
+  // Hoodie pocket & zipper
+  const pocket = new THREE.Mesh(new THREE.BoxGeometry(torsoWidth * 0.7, 0.18, 0.04), outfitMaterial);
+  pocket.position.set(0, 0.6, 0.14);
+  characterGroup.add(pocket);
+
+  const zipper = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.54), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
+  zipper.position.set(0, 0.72, 0.145);
+  characterGroup.add(zipper);
+
+  // Backpack
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.46, 0.15), darkMat);
+  pack.position.set(0, 0.75, -0.2);
+  characterGroup.add(pack);
+
+  // Neck & Head (Guaranteed fully formed and never clipped)
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.12, 16), skinMat);
+  neck.position.y = 1.05;
+  characterGroup.add(neck);
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.38, 0.34), skinMat);
+  head.position.y = 1.28;
+  characterGroup.add(head);
+
+  // Eyes & Tech Glasses
+  const glasses = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.11, 0.05), new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.2 }));
+  glasses.position.set(0, 1.3, 0.18);
+  characterGroup.add(glasses);
+
+  [-0.09, 0.09].forEach(lx => {
+    const lens = new THREE.Mesh(
+      new THREE.BoxGeometry(0.13, 0.08, 0.02),
+      new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.1, metalness: 0.9, transparent: true, opacity: 0.85 })
+    );
+    lens.position.set(lx, 1.3, 0.2);
+    characterGroup.add(lens);
   });
 
-  outfitMaterial = new THREE.MeshStandardMaterial({
-    color: outfitColor.value,
-    roughness: 0.5,
-    metalness: 0.1
-  });
-
-  accentMaterial = new THREE.MeshStandardMaterial({
-    color: accentColor.value,
-    roughness: 0.3,
-    metalness: 0.5
-  });
-
-  const darkPantsMat = new THREE.MeshStandardMaterial({
-    color: 0x1e293b,
-    roughness: 0.8
-  });
-
-  const sneakerMat = new THREE.MeshStandardMaterial({
-    color: 0xf8fafc,
-    roughness: 0.3
-  });
-
-  // 1. Torso / Hoodie
-  const torsoWidth = gender.value === 'female' ? 0.42 : 0.48;
-  const torsoGeo = new THREE.BoxGeometry(torsoWidth, 0.55, 0.28);
-  const torsoMesh = new THREE.Mesh(torsoGeo, outfitMaterial);
-  torsoMesh.position.y = 0.68;
-  torsoMesh.castShadow = true;
-  characterGroup.add(torsoMesh);
-
-  // Hoodie pocket
-  const pocketGeo = new THREE.BoxGeometry(torsoWidth * 0.7, 0.16, 0.04);
-  const pocketMat = new THREE.MeshStandardMaterial({
-    color: outfitColor.value,
-    roughness: 0.7
-  });
-  const pocketMesh = new THREE.Mesh(pocketGeo, pocketMat);
-  pocketMesh.position.set(0, 0.58, 0.14);
-  characterGroup.add(pocketMesh);
-
-  // Laptop Backpack
-  const packGeo = new THREE.BoxGeometry(0.36, 0.45, 0.14);
-  const packMat = new THREE.MeshStandardMaterial({
-    color: 0x0f172a,
-    roughness: 0.6,
-    metalness: 0.2
-  });
-  const packMesh = new THREE.Mesh(packGeo, packMat);
-  packMesh.position.set(0, 0.72, -0.19);
-  packMesh.castShadow = true;
-  characterGroup.add(packMesh);
-
-  // Logo / Sticker on Backpack (Bug & Brew mini patch)
-  const stickerGeo = new THREE.PlaneGeometry(0.12, 0.12);
-  const stickerMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
-  const stickerMesh = new THREE.Mesh(stickerGeo, stickerMat);
-  stickerMesh.rotation.y = Math.PI;
-  stickerMesh.position.set(0, 0.72, -0.261);
-  characterGroup.add(stickerMesh);
-
-  // 2. Neck & Head
-  const neckGeo = new THREE.CylinderGeometry(0.08, 0.09, 0.1, 16);
-  const neckMesh = new THREE.Mesh(neckGeo, skinMat);
-  neckMesh.position.y = 1.0;
-  characterGroup.add(neckMesh);
-
-  const headGeo = new THREE.BoxGeometry(0.34, 0.36, 0.34);
-  const headMesh = new THREE.Mesh(headGeo, skinMat);
-  headMesh.position.y = 1.22;
-  headMesh.castShadow = true;
-  characterGroup.add(headMesh);
-
-  // Eyes & Cool glasses
-  const glassesFrameGeo = new THREE.BoxGeometry(0.36, 0.1, 0.05);
-  const glassesFrameMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.2 });
-  const glassesMesh = new THREE.Mesh(glassesFrameGeo, glassesFrameMat);
-  glassesMesh.position.set(0, 1.24, 0.18);
-  characterGroup.add(glassesMesh);
-
-  const lensGeo = new THREE.BoxGeometry(0.12, 0.07, 0.02);
-  const lensMat = new THREE.MeshStandardMaterial({
-    color: 0x06b6d4,
-    roughness: 0.1,
-    metalness: 0.8,
-    transparent: true,
-    opacity: 0.85
-  });
-  const leftLens = new THREE.Mesh(lensGeo, lensMat);
-  leftLens.position.set(-0.08, 1.24, 0.2);
-  const rightLens = new THREE.Mesh(lensGeo, lensMat);
-  rightLens.position.set(0.08, 1.24, 0.2);
-  characterGroup.add(leftLens);
-  characterGroup.add(rightLens);
-
-  // Hair style based on Gender
+  // Hair style
   const hairGroup = new THREE.Group();
-  const hairMat = new THREE.MeshStandardMaterial({
-    color: gender.value === 'female' ? 0x8b5cf6 : 0x334155,
-    roughness: 0.6
-  });
+  const hairMat = new THREE.MeshStandardMaterial({ color: gender.value === 'female' ? 0x8b5cf6 : 0x334155, roughness: 0.5 });
 
   if (gender.value === 'male') {
-    // Quiff / Spiky dev hair
-    const topHairGeo = new THREE.BoxGeometry(0.36, 0.12, 0.36);
-    const topHair = new THREE.Mesh(topHairGeo, hairMat);
-    topHair.position.set(0, 1.42, -0.01);
+    const topHair = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.36), hairMat);
+    topHair.position.set(0, 1.48, -0.01);
     hairGroup.add(topHair);
 
-    const quiffGeo = new THREE.BoxGeometry(0.28, 0.12, 0.16);
-    const quiff = new THREE.Mesh(quiffGeo, hairMat);
-    quiff.position.set(0, 1.44, 0.13);
-    quiff.rotation.x = -0.2;
+    const quiff = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.16), hairMat);
+    quiff.position.set(0, 1.5, 0.14);
+    quiff.rotation.x = -0.25;
     hairGroup.add(quiff);
   } else {
-    // Female ponytail / side volume
-    const topHairGeo = new THREE.BoxGeometry(0.38, 0.14, 0.38);
-    const topHair = new THREE.Mesh(topHairGeo, hairMat);
-    topHair.position.set(0, 1.42, -0.01);
+    const topHair = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.15, 0.38), hairMat);
+    topHair.position.set(0, 1.48, -0.01);
     hairGroup.add(topHair);
 
-    // Ponytail extending back
-    const ponyGeo = new THREE.CylinderGeometry(0.07, 0.05, 0.45, 12);
-    const pony = new THREE.Mesh(ponyGeo, hairMat);
-    pony.position.set(0, 1.26, -0.24);
-    pony.rotation.x = 0.5;
+    const pony = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.48, 12), hairMat);
+    pony.position.set(0, 1.3, -0.26);
+    pony.rotation.x = 0.55;
     hairGroup.add(pony);
-
-    // Hair scrunchie
-    const scrunchieGeo = new THREE.TorusGeometry(0.07, 0.03, 8, 16);
-    const scrunchie = new THREE.Mesh(scrunchieGeo, accentMaterial);
-    scrunchie.position.set(0, 1.4, -0.19);
-    hairGroup.add(scrunchie);
   }
   characterGroup.add(hairGroup);
 
-  // Developer Over-ear Headphones
-  const bandGeo = new THREE.TorusGeometry(0.24, 0.035, 12, 24, Math.PI);
-  const bandMesh = new THREE.Mesh(bandGeo, accentMaterial);
-  bandMesh.position.set(0, 1.34, 0);
-  bandMesh.rotation.z = Math.PI;
-  characterGroup.add(bandMesh);
+  // Over-ear Headphones
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.04, 12, 24, Math.PI), accentMaterial);
+  band.position.set(0, 1.42, 0);
+  band.rotation.z = Math.PI;
+  characterGroup.add(band);
 
-  const earPadGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.06, 16);
-  const leftPad = new THREE.Mesh(earPadGeo, accentMaterial);
-  leftPad.rotation.z = Math.PI / 2;
-  leftPad.position.set(-0.21, 1.23, 0);
-  const rightPad = new THREE.Mesh(earPadGeo, accentMaterial);
-  rightPad.rotation.z = Math.PI / 2;
-  rightPad.position.set(0.21, 1.23, 0);
-  characterGroup.add(leftPad);
-  characterGroup.add(rightPad);
+  [-0.22, 0.22].forEach(padX => {
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 16), accentMaterial);
+    pad.rotation.z = Math.PI / 2;
+    pad.position.set(padX, 1.3, 0);
+    characterGroup.add(pad);
+  });
 
-  // 3. Arms & Hands holding Coffee Mug
-  const armGeo = new THREE.BoxGeometry(0.1, 0.4, 0.1);
-  const leftArm = new THREE.Mesh(armGeo, outfitMaterial);
-  leftArm.position.set(-0.29, 0.65, 0.06);
+  // Arms holding steaming coffee mug
+  const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.42, 0.1), outfitMaterial);
+  leftArm.position.set(-0.31, 0.68, 0.06);
   leftArm.rotation.x = -0.4;
   leftArm.rotation.z = 0.15;
   characterGroup.add(leftArm);
 
-  const rightArm = new THREE.Mesh(armGeo, outfitMaterial);
-  rightArm.position.set(0.29, 0.65, 0.06);
+  const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.42, 0.1), outfitMaterial);
+  rightArm.position.set(0.31, 0.68, 0.06);
   rightArm.rotation.x = -0.45;
   rightArm.rotation.z = -0.15;
   characterGroup.add(rightArm);
 
-  // Travel Coffee Mug in hand!
-  const mugGeo = new THREE.CylinderGeometry(0.06, 0.05, 0.16, 16);
-  const mugMat = new THREE.MeshStandardMaterial({
-    color: 0xf59e0b,
-    metalness: 0.6,
-    roughness: 0.2
+  const mug = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.06, 0.05, 0.17, 16),
+    new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.2 })
+  );
+  mug.position.set(0.2, 0.56, 0.24);
+  characterGroup.add(mug);
+
+  // Legs & Shoes
+  [-0.14, 0.14].forEach(lx => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.52, 0.15), darkMat);
+    leg.position.set(lx, 0.28, 0);
+    characterGroup.add(leg);
+
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.24), shoeMat);
+    shoe.position.set(lx, 0.05, 0.04);
+    characterGroup.add(shoe);
   });
-  const mugMesh = new THREE.Mesh(mugGeo, mugMat);
-  mugMesh.position.set(0.18, 0.54, 0.22);
-  characterGroup.add(mugMesh);
-
-  // Steam particle on mug
-  const steamGeo = new THREE.SphereGeometry(0.03, 8, 8);
-  const steamMat = new THREE.MeshBasicMaterial({
-    color: 0xffffff,
-    transparent: true,
-    opacity: 0.6
-  });
-  const steamMesh = new THREE.Mesh(steamGeo, steamMat);
-  steamMesh.position.set(0.18, 0.66, 0.22);
-  characterGroup.add(steamMesh);
-
-  // 4. Legs & Sneakers
-  const legGeo = new THREE.BoxGeometry(0.14, 0.5, 0.14);
-  const leftLeg = new THREE.Mesh(legGeo, darkPantsMat);
-  leftLeg.position.set(-0.13, 0.26, 0);
-  characterGroup.add(leftLeg);
-
-  const rightLeg = new THREE.Mesh(legGeo, darkPantsMat);
-  rightLeg.position.set(0.13, 0.26, 0);
-  characterGroup.add(rightLeg);
-
-  const shoeGeo = new THREE.BoxGeometry(0.15, 0.1, 0.22);
-  const leftShoe = new THREE.Mesh(shoeGeo, sneakerMat);
-  leftShoe.position.set(-0.13, 0.04, 0.03);
-  characterGroup.add(leftShoe);
-
-  const rightShoe = new THREE.Mesh(shoeGeo, sneakerMat);
-  rightShoe.position.set(0.13, 0.04, 0.03);
-  characterGroup.add(rightShoe);
 
   scene.add(characterGroup);
-}
-
-function rebuildCharacter() {
-  buildCharacter();
 }
 
 function onMouseDown(e) {
@@ -502,27 +393,10 @@ function onMouseMove(e) {
   previousMousePosition = { x: e.clientX, y: e.clientY };
 }
 
-function onMouseUp() {
-  isDragging = false;
-}
-
-function onTouchStart(e) {
-  if (e.touches.length === 1) {
-    isDragging = true;
-    previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-  }
-}
-
-function onTouchMove(e) {
-  if (!isDragging || !characterGroup || e.touches.length !== 1) return;
-  const deltaX = e.touches[0].clientX - previousMousePosition.x;
-  characterGroup.rotation.y += deltaX * 0.012;
-  previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-}
-
-function onTouchEnd() {
-  isDragging = false;
-}
+function onMouseUp() { isDragging = false; }
+function onTouchStart(e) { if (e.touches.length === 1) { isDragging = true; previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY }; } }
+function onTouchMove(e) { if (!isDragging || !characterGroup || e.touches.length !== 1) return; const deltaX = e.touches[0].clientX - previousMousePosition.x; characterGroup.rotation.y += deltaX * 0.012; previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }
+function onTouchEnd() { isDragging = false; }
 
 function onWindowResize() {
   if (!canvasContainer.value || !renderer || !camera) return;
@@ -535,29 +409,18 @@ function onWindowResize() {
 
 function animate() {
   animationFrameId = requestAnimationFrame(animate);
-
   const time = performance.now() * 0.002;
 
-  // Gentle idle rotation when not dragging
   if (characterGroup && !isDragging) {
     characterGroup.rotation.y += 0.005;
-    // Breathing subtle bob
     characterGroup.position.y = Math.sin(time * 2) * 0.02;
   }
-
-  // Pedestal subtle pulse
-  if (pedestalGroup) {
-    pedestalGroup.rotation.y -= 0.003;
-  }
-
-  if (renderer && scene && camera) {
-    renderer.render(scene, camera);
-  }
+  if (pedestalGroup) pedestalGroup.rotation.y -= 0.003;
+  if (renderer && scene && camera) renderer.render(scene, camera);
 }
 
 async function handleSubmit() {
   if (!characterName.value.trim() || isSubmitting.value) return;
-
   soundManager.playClick();
   isSubmitting.value = true;
 
@@ -577,20 +440,13 @@ async function handleSubmit() {
     const data = await res.json();
     emit('profile-created', data.profile || payload);
   } catch (err) {
-    console.warn('Backend offline, continuing with local profile', err);
-    emit('profile-created', {
-      id: 'prof_' + Date.now(),
-      ...payload
-    });
+    emit('profile-created', { id: 'prof_' + Date.now(), ...payload });
   } finally {
     isSubmitting.value = false;
   }
 }
 
-onMounted(() => {
-  initThree();
-});
-
+onMounted(() => { initThree(); });
 onUnmounted(() => {
   cancelAnimationFrame(animationFrameId);
   window.removeEventListener('resize', onWindowResize);
@@ -640,9 +496,7 @@ canvas {
   cursor: grab;
 }
 
-canvas:active {
-  cursor: grabbing;
-}
+canvas:active { cursor: grabbing; }
 
 .canvas-hint {
   position: absolute;
@@ -682,169 +536,48 @@ canvas:active {
   margin-bottom: 8px;
 }
 
-.card-header h2 {
-  font-size: 1.8rem;
-  font-weight: 900;
-  letter-spacing: -0.5px;
-}
+.card-header h2 { font-size: 1.8rem; font-weight: 900; letter-spacing: -0.5px; }
+.card-header p { color: var(--text-muted); font-size: 0.95rem; margin-top: 4px; }
 
-.card-header p {
-  color: var(--text-muted);
-  font-size: 0.95rem;
-  margin-top: 4px;
-}
-
-.form-body {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+.form-body { display: flex; flex-direction: column; gap: 18px; }
+.form-group { display: flex; flex-direction: column; gap: 8px; }
 
 .input-label {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text-muted);
+  display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);
 }
 
-.input-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.input-icon {
-  position: absolute;
-  left: 14px;
-  font-size: 1.1rem;
-  color: var(--primary);
-}
-
+.input-wrap { position: relative; display: flex; align-items: center; }
+.input-icon { position: absolute; left: 14px; font-size: 1.1rem; color: var(--primary); }
 .input-wrap input {
-  width: 100%;
-  padding: 12px 14px 12px 42px;
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 12px;
-  color: var(--text-main);
-  font-family: var(--font-sans);
-  font-size: 1.05rem;
-  font-weight: 600;
-  outline: none;
-  transition: all 0.2s;
+  width: 100%; padding: 12px 14px 12px 42px; background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px; color: var(--text-main); font-family: var(--font-sans); font-size: 1.05rem; font-weight: 600; outline: none; transition: all 0.2s;
 }
-
 .input-wrap input:focus {
-  border-color: var(--secondary);
-  box-shadow: 0 0 15px var(--secondary-glow);
-  background: rgba(15, 23, 42, 0.9);
+  border-color: var(--secondary); box-shadow: 0 0 15px var(--secondary-glow); background: rgba(15, 23, 42, 0.9);
 }
 
-.gender-toggle-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.gender-btn {
-  padding: 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-align: left;
-}
-
+.gender-toggle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.gender-btn { padding: 12px; display: flex; align-items: center; gap: 12px; text-align: left; }
 .gender-btn.active {
-  border-color: var(--secondary);
-  background: rgba(6, 182, 212, 0.2);
-  box-shadow: 0 0 20px var(--secondary-glow);
+  border-color: var(--secondary); background: rgba(6, 182, 212, 0.2); box-shadow: 0 0 20px var(--secondary-glow);
 }
+.gender-icon { font-size: 1.8rem; }
+.gender-info strong { display: block; font-size: 0.95rem; }
+.gender-info small { color: var(--text-muted); font-size: 0.75rem; }
 
-.gender-icon {
-  font-size: 1.8rem;
-}
-
-.gender-info strong {
-  display: block;
-  font-size: 0.95rem;
-}
-
-.gender-info small {
-  color: var(--text-muted);
-  font-size: 0.75rem;
-}
-
-.color-palette {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
+.color-palette { display: flex; gap: 10px; flex-wrap: wrap; }
 .color-chip {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  width: 36px; height: 36px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
 }
-
-.color-chip:hover {
-  transform: scale(1.15);
-}
-
-.color-chip.active {
-  border-color: #fff;
-  transform: scale(1.2);
-  box-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
-}
+.color-chip:hover { transform: scale(1.15); }
+.color-chip.active { border-color: #fff; transform: scale(1.2); box-shadow: 0 0 15px rgba(255, 255, 255, 0.6); }
 
 .briefing-box {
-  background: rgba(245, 158, 11, 0.08);
-  border: 1px solid rgba(245, 158, 11, 0.25);
-  border-radius: 14px;
-  padding: 12px 16px;
-  display: flex;
-  gap: 14px;
-  align-items: center;
+  background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 14px; padding: 12px 16px; display: flex; gap: 14px; align-items: center;
 }
+.briefing-icon { font-size: 1.8rem; }
+.briefing-text strong { color: var(--primary); font-size: 0.9rem; }
+.briefing-text p { color: var(--text-main); font-size: 0.85rem; margin-top: 2px; line-height: 1.4; }
 
-.briefing-icon {
-  font-size: 1.8rem;
-}
-
-.briefing-text strong {
-  color: var(--primary);
-  font-size: 0.9rem;
-}
-
-.briefing-text p {
-  color: var(--text-main);
-  font-size: 0.85rem;
-  margin-top: 2px;
-  line-height: 1.4;
-}
-
-.submit-btn {
-  padding: 16px;
-  font-size: 1.1rem;
-  border-radius: 14px;
-  cursor: pointer;
-  margin-top: 6px;
-}
-
-.submit-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-}
+.submit-btn { padding: 16px; font-size: 1.1rem; border-radius: 14px; cursor: pointer; margin-top: 6px; }
+.submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 </style>

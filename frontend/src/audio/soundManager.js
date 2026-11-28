@@ -5,9 +5,7 @@ class SoundManager {
     this.isMuted = false;
     this.engineOsc = null;
     this.engineGain = null;
-    this.bgmOsc = null;
-    this.bgmGain = null;
-    this.bgmInterval = null;
+    this.phoneRingInterval = null;
   }
 
   init() {
@@ -24,7 +22,7 @@ class SoundManager {
     this.isMuted = !this.isMuted;
     if (this.isMuted) {
       this.stopEngine();
-      this.stopBGM();
+      this.stopPhoneRing();
     }
     return this.isMuted;
   }
@@ -40,7 +38,6 @@ class SoundManager {
       this.engineOsc.type = 'sawtooth';
       this.engineOsc.frequency.setValueAtTime(65, this.ctx.currentTime);
 
-      // Lowpass filter for muffled engine roar
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'lowpass';
       filter.frequency.setValueAtTime(220, this.ctx.currentTime);
@@ -127,7 +124,7 @@ class SoundManager {
     if (this.isMuted) return;
     this.init();
     const now = this.ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+    const notes = [523.25, 659.25, 783.99, 1046.50];
     notes.forEach((freq, idx) => {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -153,7 +150,7 @@ class SoundManager {
     const gain = this.ctx.createGain();
 
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, now); // A5
+    osc.frequency.setValueAtTime(880, now);
     osc.frequency.exponentialRampToValueAtTime(860, now + 1.2);
 
     gain.gain.setValueAtTime(0.25, now);
@@ -187,6 +184,123 @@ class SoundManager {
     osc.stop(now + duration);
   }
 
+  // GTA-Style Phone Ringtone
+  startPhoneRing() {
+    if (this.isMuted || this.phoneRingInterval) return;
+    this.init();
+
+    const playChirp = () => {
+      if (this.isMuted) return;
+      const now = this.ctx.currentTime;
+      const notes = [853, 960];
+      notes.forEach(f => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now);
+
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.setValueAtTime(0.12, now + 0.4);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.5);
+      });
+    };
+
+    playChirp();
+    this.phoneRingInterval = setInterval(playChirp, 1600);
+  }
+
+  stopPhoneRing() {
+    if (this.phoneRingInterval) {
+      clearInterval(this.phoneRingInterval);
+      this.phoneRingInterval = null;
+    }
+  }
+
+  // Call Connected Beep
+  playCallConnect() {
+    if (this.isMuted) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.setValueAtTime(680, now + 0.08);
+
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+
+  // Test Suite Pass Chime
+  playTestPass() {
+    if (this.isMuted) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(587.33, now);
+    osc.frequency.setValueAtTime(880, now + 0.08);
+
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.35);
+  }
+
+  // Test Suite Fail / Bug Alert
+  playTestFail() {
+    if (this.isMuted) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.setValueAtTime(180, now + 0.15);
+
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.4);
+  }
+
+  // You're Fired Dramatic Thud
+  playFiredSound() {
+    if (this.isMuted) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(90, now);
+    osc.frequency.exponentialRampToValueAtTime(25, now + 1.2);
+
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.3);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 1.3);
+  }
+
   // Victory fanfare and coins
   playCoinTally() {
     if (this.isMuted) return;
@@ -196,8 +310,8 @@ class SoundManager {
     const gain = this.ctx.createGain();
 
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(987.77, now); // B5
-    osc.frequency.setValueAtTime(1318.51, now + 0.05); // E6
+    osc.frequency.setValueAtTime(987.77, now);
+    osc.frequency.setValueAtTime(1318.51, now + 0.05);
 
     gain.gain.setValueAtTime(0.15, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
@@ -212,12 +326,12 @@ class SoundManager {
     if (this.isMuted) return;
     this.init();
     const melody = [
-      { f: 523.25, d: 0.15 }, // C5
-      { f: 659.25, d: 0.15 }, // E5
-      { f: 783.99, d: 0.15 }, // G5
-      { f: 1046.5, d: 0.45 }, // C6
-      { f: 880.0,  d: 0.2  }, // A5
-      { f: 1046.5, d: 0.6  }  // C6
+      { f: 523.25, d: 0.15 },
+      { f: 659.25, d: 0.15 },
+      { f: 783.99, d: 0.15 },
+      { f: 1046.5, d: 0.45 },
+      { f: 880.0,  d: 0.2  },
+      { f: 1046.5, d: 0.6  }
     ];
     let time = this.ctx.currentTime;
     melody.forEach(m => {
@@ -237,7 +351,6 @@ class SoundManager {
     });
   }
 
-  // Play button click tick
   playClick() {
     if (this.isMuted) return;
     this.init();
@@ -252,13 +365,6 @@ class SoundManager {
     gain.connect(this.ctx.destination);
     osc.start(now);
     osc.stop(now + 0.05);
-  }
-
-  stopBGM() {
-    if (this.bgmInterval) {
-      clearInterval(this.bgmInterval);
-      this.bgmInterval = null;
-    }
   }
 }
 

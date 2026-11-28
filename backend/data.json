@@ -19,10 +19,39 @@
       "coins": 730,
       "gamesPlayed": 1,
       "createdAt": "2026-11-28T11:50:44.436Z"
+    },
+    {
+      "id": "prof_1795866965694",
+      "name": "intern",
+      "gender": "male",
+      "outfitColor": "#1e293b",
+      "helmetColor": "#f8fafc",
+      "coins": 1140,
+      "gamesPlayed": 1,
+      "createdAt": "2026-11-28T11:56:05.694Z"
     }
   ],
-  "sessions": [],
+  "sessions": [
+    {
+      "sessionId": "session_1795866965748",
+      "profileId": "prof_1795866965694",
+      "startTime": 1795866965748,
+      "maxTimeLimit": 60,
+      "status": "at_lobby",
+      "distanceNeeded": 1000,
+      "rideTime": 26.200000000000372,
+      "collisions": 0,
+      "coffeesCollected": 9
+    }
+  ],
   "leaderboard": [
+    {
+      "name": "intern",
+      "gender": "male",
+      "timeTaken": 26.2,
+      "coins": 1140,
+      "date": "2026-11-28"
+    },
     {
       "name": "CoffeeNinja",
       "gender": "male",
@@ -51,5 +80,6 @@
       "coins": 690,
       "date": "2026-11-28"
     }
-  ]
+  ],
+  "phase2Sessions": []
 }

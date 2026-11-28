@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const { CHALLENGES_DATABASE } = require('./challenges');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -11,25 +12,36 @@ app.use(express.json());
 
 const DATA_FILE = path.join(__dirname, 'data.json');
 
-// Initialize local DB file if not exists
 function loadData() {
   if (!fs.existsSync(DATA_FILE)) {
     const initialData = {
       profiles: [],
       sessions: [],
+      phase2Sessions: [],
       leaderboard: [
         { name: "CoffeeNinja", gender: "male", timeTaken: 38.4, coins: 850, date: "2026-11-28" },
         { name: "ByteRider", gender: "female", timeTaken: 42.1, coins: 780, date: "2026-11-28" },
         { name: "BugHunter", gender: "male", timeTaken: 49.5, coins: 690, date: "2026-11-28" }
+      ],
+      multiplayerRooms: [
+        { id: 'ROOM-101', name: 'Sprint 42 War Room', host: 'Dave_Lead', level: 'sde3', players: ['Dave_Lead', 'Sarah_Dev'], maxPlayers: 6, status: 'Active' },
+        { id: 'ROOM-204', name: 'Open Office Bug Bash', host: 'Priya_QA', level: 'sde1', players: ['Priya_QA', 'Alex_Intern'], maxPlayers: 8, status: 'Active' }
       ]
     };
     fs.writeFileSync(DATA_FILE, JSON.stringify(initialData, null, 2));
     return initialData;
   }
   try {
-    return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    if (!parsed.multiplayerRooms) {
+      parsed.multiplayerRooms = [
+        { id: 'ROOM-101', name: 'Sprint 42 War Room', host: 'Dave_Lead', level: 'sde3', players: ['Dave_Lead', 'Sarah_Dev'], maxPlayers: 6, status: 'Active' },
+        { id: 'ROOM-204', name: 'Open Office Bug Bash', host: 'Priya_QA', level: 'sde1', players: ['Priya_QA', 'Alex_Intern'], maxPlayers: 8, status: 'Active' }
+      ];
+    }
+    return parsed;
   } catch (e) {
-    return { profiles: [], sessions: [], leaderboard: [] };
+    return { profiles: [], sessions: [], phase2Sessions: [], leaderboard: [], multiplayerRooms: [] };
   }
 }
 
@@ -39,15 +51,13 @@ function saveData(data) {
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', game: 'Bug and Brew', phase: 1, timestamp: new Date() });
+  res.json({ status: 'ok', game: 'Bug and Brew', phase: '2+Multiplayer', timestamp: new Date() });
 });
 
-// 1. Create or update profile
+// Profile endpoints
 app.post('/api/profile', (req, res) => {
   const { name, gender, outfitColor, helmetColor } = req.body;
-  if (!name || !name.trim()) {
-    return res.status(400).json({ error: 'Player name is required' });
-  }
+  if (!name || !name.trim()) return res.status(400).json({ error: 'Player name is required' });
 
   const db = loadData();
   const profileId = 'prof_' + Date.now();
@@ -57,7 +67,8 @@ app.post('/api/profile', (req, res) => {
     gender: gender === 'female' ? 'female' : 'male',
     outfitColor: outfitColor || '#38bdf8',
     helmetColor: helmetColor || '#f97316',
-    coins: 0,
+    coins: 500, // Initial onboarding bonus
+    energy: 100,
     gamesPlayed: 0,
     createdAt: new Date().toISOString()
   };
@@ -65,150 +76,212 @@ app.post('/api/profile', (req, res) => {
   db.profiles.push(newProfile);
   saveData(db);
 
-  res.status(201).json({
-    message: 'Profile created successfully',
-    profile: newProfile
-  });
+  res.status(201).json({ message: 'Profile created', profile: newProfile });
 });
 
-// 2. Start Bike Commute Session
+// Phase 1 Ride endpoints
 app.post('/api/game/start-ride', (req, res) => {
   const { profileId } = req.body;
   const sessionId = 'session_' + Date.now();
-  const maxTimeLimit = 60; // 1 minute limit
-
   const session = {
     sessionId,
     profileId,
     startTime: Date.now(),
-    maxTimeLimit,
+    maxTimeLimit: 60,
     status: 'riding',
-    distanceNeeded: 1000 // 1000 meters
+    distanceNeeded: 1000
   };
-
   const db = loadData();
   db.sessions.push(session);
   saveData(db);
-
-  res.json({
-    message: 'Commute started. Reach office in 60 seconds!',
-    session
-  });
+  res.json({ message: 'Commute started', session });
 });
 
-// 3. Complete Bike Ride & Reach Office Lobby
 app.post('/api/game/finish-ride', (req, res) => {
   const { sessionId, timeElapsed, distanceCovered, collisions, coffeesCollected } = req.body;
   const db = loadData();
-
   const session = db.sessions.find(s => s.sessionId === sessionId);
-  if (!session) {
-    // Graceful fallback if session expired
-    return res.json({
-      status: 'success',
-      reachedOffice: true,
-      message: 'Reached office entrance! Proceed to the elevator.',
-      timeElapsed: Math.min(timeElapsed || 45, 60),
-      canTakeLift: true
-    });
-  }
-
   const isSuccess = (timeElapsed <= 60 && distanceCovered >= 950);
-  session.rideTime = timeElapsed;
-  session.collisions = collisions || 0;
-  session.coffeesCollected = coffeesCollected || 0;
-  session.status = isSuccess ? 'at_lobby' : 'failed_timeout';
-  saveData(db);
-
-  if (!isSuccess) {
-    return res.status(200).json({
-      status: 'failed',
-      reachedOffice: false,
-      message: 'Time expired or did not reach office in time. You were late to standup!',
-      timeElapsed
-    });
+  if (session) {
+    session.rideTime = timeElapsed;
+    session.status = isSuccess ? 'at_lobby' : 'failed_timeout';
+    saveData(db);
   }
-
-  res.json({
-    status: 'success',
-    reachedOffice: true,
-    message: 'Awesome ride! You reached the Bug & Brew tower. Call the elevator!',
-    session
-  });
+  res.json({ status: isSuccess ? 'success' : 'failed', reachedOffice: isSuccess, canTakeLift: isSuccess });
 });
 
-// 4. Call Lift and Reach Office Penthouse
 app.post('/api/game/reach-office', (req, res) => {
-  const { sessionId, profileId, totalRideTime, coffeesCollected, collisions } = req.body;
+  const { profileId, totalRideTime, coffeesCollected, collisions } = req.body;
   const db = loadData();
-
   const actualTime = Number(totalRideTime) || 45;
   const withinTime = actualTime <= 60;
 
-  // Reward calculation
-  // Base reward: 300 coins
-  // Time bonus: 10 coins per second remaining (60 - actualTime)
-  // Coffee bonus: 50 coins per coffee cup collected
-  // Clean ride bonus: 100 coins if zero collisions
   let earnedCoins = 0;
-  let breakdown = {
-    base: 0,
-    timeBonus: 0,
-    coffeeBonus: 0,
-    cleanRideBonus: 0
-  };
+  const breakdown = { base: 350, timeBonus: 0, coffeeBonus: 0, cleanRideBonus: 0 };
 
   if (withinTime) {
-    breakdown.base = 350;
-    const remainingSeconds = Math.max(0, Math.floor(60 - actualTime));
-    breakdown.timeBonus = remainingSeconds * 10;
+    breakdown.timeBonus = Math.max(0, Math.floor(60 - actualTime)) * 10;
     breakdown.coffeeBonus = (coffeesCollected || 0) * 40;
-    if ((collisions || 0) === 0) {
-      breakdown.cleanRideBonus = 100;
-    }
+    if ((collisions || 0) === 0) breakdown.cleanRideBonus = 100;
     earnedCoins = breakdown.base + breakdown.timeBonus + breakdown.coffeeBonus + breakdown.cleanRideBonus;
   }
 
-  // Update profile
   let playerProfile = db.profiles.find(p => p.id === profileId);
   if (playerProfile) {
     playerProfile.coins = (playerProfile.coins || 0) + earnedCoins;
-    playerProfile.gamesPlayed = (playerProfile.gamesPlayed || 0) + 1;
   }
-
-  // Add to leaderboard if success
-  if (withinTime) {
-    const playerName = playerProfile ? playerProfile.name : (req.body.name || 'Anonymous Dev');
-    const playerGender = playerProfile ? playerProfile.gender : (req.body.gender || 'male');
-    
-    db.leaderboard.push({
-      name: playerName,
-      gender: playerGender,
-      timeTaken: Number(actualTime.toFixed(1)),
-      coins: earnedCoins,
-      date: new Date().toISOString().split('T')[0]
-    });
-    // Sort leaderboard by coins desc, then timeTaken asc
-    db.leaderboard.sort((a, b) => b.coins - a.coins || a.timeTaken - b.timeTaken);
-    db.leaderboard = db.leaderboard.slice(0, 15);
-  }
-
   saveData(db);
 
   res.json({
     status: withinTime ? 'success' : 'timeout',
-    officeReached: true,
-    withinTime,
     earnedCoins,
     breakdown,
-    totalCoins: playerProfile ? playerProfile.coins : earnedCoins,
-    message: withinTime 
-      ? `Congratulations! You arrived at Bug & Brew HQ on time and earned ${earnedCoins} Coins!` 
-      : `You reached the office but were late. Better luck next commute!`
+    totalCoins: playerProfile ? playerProfile.coins : earnedCoins
   });
 });
 
-// 5. Leaderboard
+// Phase 2 Coding challenges
+app.get('/api/phase2/challenges', (req, res) => {
+  const level = (req.query.level || 'sde1').toLowerCase();
+  const lang = (req.query.lang || 'javascript').toLowerCase();
+  const levelConfig = CHALLENGES_DATABASE[level] || CHALLENGES_DATABASE.sde1;
+  const langTasks = levelConfig.tasks[lang] || levelConfig.tasks.javascript || [];
+  res.json({
+    level,
+    title: levelConfig.title,
+    timeLimit: levelConfig.timeLimit,
+    baseCoins: levelConfig.baseCoins,
+    tasks: langTasks
+  });
+});
+
+app.post('/api/phase2/submit-task', (req, res) => {
+  const { level, language, taskId, selectedOptionId } = req.body;
+  const levelConfig = CHALLENGES_DATABASE[level] || CHALLENGES_DATABASE.sde1;
+  const tasks = levelConfig.tasks[language] || [];
+  const targetTask = tasks.find(t => t.id === taskId);
+  const selected = targetTask ? targetTask.options.find(o => o.id === selectedOptionId) : null;
+  const isCorrect = selected ? selected.isCorrect : false;
+  res.json({
+    taskId,
+    isCorrect,
+    explanation: selected ? selected.explanation : '',
+    tests: targetTask ? targetTask.tests.map(t => ({ name: t.name, passed: isCorrect })) : []
+  });
+});
+
+app.post('/api/phase2/finish-day', (req, res) => {
+  const { profileId, level, timeElapsed, tasksSolved, totalTasks, attendanceScore } = req.body;
+  const db = loadData();
+  const levelConfig = CHALLENGES_DATABASE[level] || CHALLENGES_DATABASE.sde1;
+  const withinTime = timeElapsed <= levelConfig.timeLimit;
+  const allTasksCompleted = tasksSolved >= (totalTasks || 2);
+  const isSuccess = withinTime && allTasksCompleted;
+
+  if (isSuccess) {
+    const base = levelConfig.baseCoins;
+    const speedBonus = Math.floor(Math.max(0, levelConfig.timeLimit - timeElapsed) * 20);
+    const meetingBonus = (attendanceScore || 1) * 200;
+    const earnedCoins = base + speedBonus + meetingBonus;
+
+    let playerProfile = db.profiles.find(p => p.id === profileId);
+    if (playerProfile) playerProfile.coins = (playerProfile.coins || 0) + earnedCoins;
+    saveData(db);
+
+    res.json({
+      status: 'promoted',
+      isSuccess: true,
+      performanceTier: timeElapsed < levelConfig.timeLimit * 0.6 ? 'S' : 'A',
+      earnedCoins,
+      breakdown: { base, speedBonus, meetingBonus }
+    });
+  } else {
+    res.json({
+      status: 'fired',
+      isSuccess: false,
+      reason: 'Missed critical sprint deadline! Management decided to let you go.'
+    });
+  }
+});
+
+// Vending Machine & Energy API
+const VENDING_PRODUCTS = [
+  { id: 'tea', name: 'Hot Chai Tea', price: 15, energyRestored: 20, icon: '🍵', desc: 'Light soothing caffeine kick' },
+  { id: 'coffee', name: 'Bug & Brew Espresso', price: 30, energyRestored: 45, icon: '☕', desc: 'Double shot rich roasted beans' },
+  { id: 'energy_drink', name: 'Cyber Surge Nitro', price: 50, energyRestored: 80, icon: '⚡', desc: 'Maximum adrenaline & coding focus' },
+  { id: 'snacks', name: 'Protein Granola Bar', price: 20, energyRestored: 25, icon: '🍫', desc: 'Quick snack to beat brain fatigue' }
+];
+
+app.get('/api/vending/products', (req, res) => {
+  res.json({ products: VENDING_PRODUCTS });
+});
+
+app.post('/api/vending/buy', (req, res) => {
+  const { profileId, productId, currentCoins } = req.body;
+  const product = VENDING_PRODUCTS.find(p => p.id === productId);
+  if (!product) return res.status(404).json({ error: 'Product not found' });
+
+  const db = loadData();
+  const player = db.profiles.find(p => p.id === profileId);
+  const availableCoins = player ? player.coins : (currentCoins || 0);
+
+  if (availableCoins < product.price) {
+    return res.status(400).json({ error: 'Not enough coins to purchase this item' });
+  }
+
+  const newCoins = availableCoins - product.price;
+  if (player) {
+    player.coins = newCoins;
+    player.energy = Math.min(100, (player.energy || 50) + product.energyRestored);
+    saveData(db);
+  }
+
+  res.json({
+    status: 'success',
+    product,
+    remainingCoins: newCoins,
+    energyAdded: product.energyRestored,
+    message: `Purchased ${product.name}! Restored +${product.energyRestored}% Energy.`
+  });
+});
+
+// Multiplayer Sessions API
+app.get('/api/multiplayer/rooms', (req, res) => {
+  const db = loadData();
+  res.json({ rooms: db.multiplayerRooms });
+});
+
+app.post('/api/multiplayer/create', (req, res) => {
+  const { hostName, roomName, level } = req.body;
+  const db = loadData();
+  const newRoom = {
+    id: 'ROOM-' + Math.floor(100 + Math.random() * 900),
+    name: roomName || `${hostName}'s Team Sprint`,
+    host: hostName || 'DevHost',
+    level: level || 'sde1',
+    players: [hostName || 'DevHost'],
+    maxPlayers: 6,
+    status: 'Active'
+  };
+  db.multiplayerRooms.unshift(newRoom);
+  saveData(db);
+  res.status(201).json({ room: newRoom });
+});
+
+app.post('/api/multiplayer/join', (req, res) => {
+  const { roomId, playerName } = req.body;
+  const db = loadData();
+  const room = db.multiplayerRooms.find(r => r.id === roomId);
+  if (!room) return res.status(404).json({ error: 'Session room not found' });
+
+  if (!room.players.includes(playerName)) {
+    room.players.push(playerName);
+    saveData(db);
+  }
+  res.json({ status: 'joined', room });
+});
+
+// Leaderboard
 app.get('/api/leaderboard', (req, res) => {
   const db = loadData();
   res.json({ leaderboard: db.leaderboard });

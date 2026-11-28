@@ -11,7 +11,7 @@
 
       <!-- Header Titles -->
       <div class="modal-header">
-        <span class="victory-tag">MISSION ACCOMPLISHED</span>
+        <span class="victory-tag">PHASE 1 COMPLETE • COMMUTE SUCCESSFUL</span>
         <h2>Welcome to Bug & Brew Office!</h2>
         <p>You reached the office within the 1-minute limit and avoided morning gridlock.</p>
       </div>
@@ -21,7 +21,7 @@
         <span class="coin-icon">🪙</span>
         <div class="coin-val-wrap">
           <span class="coin-count">+{{ displayedCoins }}</span>
-          <span class="coin-sub">GOLD COINS EARNED</span>
+          <span class="coin-sub">COMMUTE GOLD COINS EARNED</span>
         </div>
       </div>
 
@@ -67,8 +67,8 @@
       <!-- Leaderboard Section -->
       <div class="leaderboard-section">
         <div class="lb-header">
-          <span>🏆 Top Commute Champions</span>
-          <small>Phase 1 Hall of Fame</small>
+          <span>🏆 Commute Hall of Fame</span>
+          <small>Phase 1 Times</small>
         </div>
         <div class="lb-list">
           <div 
@@ -88,11 +88,11 @@
 
       <!-- Action Buttons -->
       <div class="modal-actions">
-        <button class="glass-btn btn-primary" @click="$emit('play-again')">
-          🚀 Ride Again (Beat Record)
+        <button class="glass-btn btn-primary continue-p2-btn pulse-glow" @click="$emit('continue-phase2')">
+          🚀 Enter Office & Select Job Role (Phase 2) ➔
         </button>
-        <button class="glass-btn" @click="$emit('edit-profile')">
-          ⚙️ Customize Profile
+        <button class="glass-btn" @click="$emit('play-again')">
+          🔄 Ride Commute Again
         </button>
       </div>
     </div>
@@ -122,7 +122,7 @@ const props = defineProps({
   }
 });
 
-defineEmits(['play-again', 'edit-profile']);
+defineEmits(['play-again', 'continue-phase2', 'edit-profile']);
 
 const displayedCoins = ref(0);
 const breakdown = ref({
@@ -139,21 +139,6 @@ function triggerConfetti() {
     spread: 70,
     origin: { y: 0.6 }
   });
-
-  setTimeout(() => {
-    confetti({
-      particleCount: 50,
-      angle: 60,
-      spread: 55,
-      origin: { x: 0 }
-    });
-    confetti({
-      particleCount: 50,
-      angle: 120,
-      spread: 55,
-      origin: { x: 1 }
-    });
-  }, 250);
 }
 
 function animateCoins(target) {
@@ -194,7 +179,6 @@ onMounted(() => {
   if (props.rewardData && props.rewardData.breakdown) {
     breakdown.value = props.rewardData.breakdown;
   } else {
-    // Local calculation fallback
     const remaining = Math.max(0, Math.floor(60 - props.rideStats.timeElapsed));
     breakdown.value = {
       base: 350,
@@ -438,14 +422,19 @@ onMounted(() => {
 
 .modal-actions {
   display: flex;
-  gap: 12px;
+  flex-direction: column;
+  gap: 10px;
   width: 100%;
   margin-top: 6px;
 }
 
+.continue-p2-btn {
+  padding: 15px;
+  font-size: 1.05rem;
+}
+
 .modal-actions button {
-  flex: 1;
-  padding: 14px;
-  font-size: 0.95rem;
+  padding: 12px;
+  font-size: 0.9rem;
 }
 </style>
