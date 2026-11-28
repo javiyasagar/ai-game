@@ -1,0 +1,85 @@
+{
+  "profiles": [
+    {
+      "id": "prof_1795866626883",
+      "name": "CodePilot",
+      "gender": "female",
+      "outfitColor": "#38bdf8",
+      "helmetColor": "#f97316",
+      "coins": 0,
+      "gamesPlayed": 0,
+      "createdAt": "2026-11-28T11:50:26.883Z"
+    },
+    {
+      "id": "prof_1795866644436",
+      "name": "CodePilot",
+      "gender": "female",
+      "outfitColor": "#38bdf8",
+      "helmetColor": "#f97316",
+      "coins": 730,
+      "gamesPlayed": 1,
+      "createdAt": "2026-11-28T11:50:44.436Z"
+    },
+    {
+      "id": "prof_1795866965694",
+      "name": "intern",
+      "gender": "male",
+      "outfitColor": "#1e293b",
+      "helmetColor": "#f8fafc",
+      "coins": 1140,
+      "gamesPlayed": 1,
+      "createdAt": "2026-11-28T11:56:05.694Z"
+    }
+  ],
+  "sessions": [
+    {
+      "sessionId": "session_1795866965748",
+      "profileId": "prof_1795866965694",
+      "startTime": 1795866965748,
+      "maxTimeLimit": 60,
+      "status": "at_lobby",
+      "distanceNeeded": 1000,
+      "rideTime": 26.200000000000372,
+      "collisions": 0,
+      "coffeesCollected": 9
+    }
+  ],
+  "leaderboard": [
+    {
+      "name": "intern",
+      "gender": "male",
+      "timeTaken": 26.2,
+      "coins": 1140,
+      "date": "2026-11-28"
+    },
+    {
+      "name": "CoffeeNinja",
+      "gender": "male",
+      "timeTaken": 38.4,
+      "coins": 850,
+      "date": "2026-11-28"
+    },
+    {
+      "name": "ByteRider",
+      "gender": "female",
+      "timeTaken": 42.1,
+      "coins": 780,
+      "date": "2026-11-28"
+    },
+    {
+      "name": "CodePilot",
+      "gender": "female",
+      "timeTaken": 44,
+      "coins": 730,
+      "date": "2026-11-28"
+    },
+    {
+      "name": "BugHunter",
+      "gender": "male",
+      "timeTaken": 49.5,
+      "coins": 690,
+      "date": "2026-11-28"
+    }
+  ],
+  "phase2Sessions": []
+}

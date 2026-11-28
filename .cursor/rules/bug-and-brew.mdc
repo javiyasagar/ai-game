@@ -1,0 +1,19 @@
+---
+description: Bug and Brew full-stack game workspace rules covering Backend (Node.js + Express) and Frontend (Vue 3 + Three.js)
+globs:
+alwaysApply: true
+---
+
+# Bug and Brew Workspace Rules (Cursor)
+
+Source of truth: @AGENTS.md and @README.md.
+
+## Workspace Layout
+- `backend/`: Express.js server, challenges database (`challenges.js`), persistent session and leaderboard storage (`data.json`), vending and multiplayer routes.
+- `frontend/`: Vue 3 + Three.js application, 3D character preview, 3D bike commute with minimap and parking, 3D elevator, 3D office with blue path, dual-screen workstation, and audio synthesizer.
+
+## Key Principles
+- Single source of truth for game data and leaderboards in backend JSON database.
+- Modern glassmorphism UI with Outfit and JetBrains Mono typography.
+- Real-world coding challenges across Python, JavaScript, Java, and C++ for Intern, SDE 1, SDE 2, and SDE 3.
+- Full local Wi-Fi and online session multiplayer support.
