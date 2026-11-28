@@ -1,4 +1,4 @@
-# HR Fusion — Common Rules (Back-end & Front-end)
+# Bug and Brew — Common Rules (Back-end & Front-end)
 
 This document defines the shared rules, contracts, and engineering standards that apply across **both** `Back-end/` (NestJS + Sequelize + MySQL) and `Fount-end/` (React 17 + Bootstrap + Axios).
 

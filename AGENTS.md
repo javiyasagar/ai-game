@@ -1,10 +1,10 @@
-# HR Fusion Workspace — Instructions for AI Coding Agents
+# Bug and Brew Workspace — Instructions for AI Coding Agents
 
 This file is the **single source of truth** for every AI coding assistant operating at the root of this workspace (`Back-end/` + `Fount-end/`), including Antigravity, Claude Code, Cursor, GitHub Copilot, Codex, and Kiro.
 
-Tool-specific root files (`CLAUDE.md`, `.agent/rules/hr-fusion.md`, `.cursor/rules/hr-fusion.mdc`, `.github/copilot-instructions.md`, `.kiro/steering/hr-fusion.md`) point here. **Edit this file, [COMMON_RULES.md](COMMON_RULES.md), and the subproject docs — not the tool wrappers.**
+Tool-specific root files (`CLAUDE.md`, `.agent/rules/bug-and-brew.md`, `.cursor/rules/bug-and-brew.mdc`, `.github/copilot-instructions.md`, `.kiro/steering/bug-and-brew.md`) point here. **Edit this file, [COMMON_RULES.md](COMMON_RULES.md), and the subproject docs — not the tool wrappers.**
 
-**This is production code.** HR Fusion manages real organizations' HR records, attendance, leave, and payroll. Read the shared rules and relevant skills before writing any code.
+**This is production code.** Bug and Brew manages real organizations' HR records, attendance, leave, and payroll. Read the shared rules and relevant skills before writing any code.
 
 ---
 
@@ -13,10 +13,10 @@ Tool-specific root files (`CLAUDE.md`, `.agent/rules/hr-fusion.md`, `.cursor/rul
 | Area | Path | Source of Truth & Guides |
 | :--- | :--- | :--- |
 | **Common / Cross-Repo** | `./` | [COMMON_RULES.md](COMMON_RULES.md) |
-| **Back-end (NestJS API)** | `Back-end/` | [Back-end/AGENTS.md](Back-end/AGENTS.md) |
-| **Front-end (React 17 UI)** | `Fount-end/` | [Fount-end/AGENTS.md](Fount-end/AGENTS.md), [Fount-end/DESIGN_STANDARDS.md](Fount-end/DESIGN_STANDARDS.md) |
+| **Backend (Express API)** | `backend/` | [backend/](backend/) |
+| **Frontend (Vue 3 + Three.js UI)** | `frontend/` | [frontend/](frontend/) |
 
-> Note: Some subproject docs refer to the frontend repo as `HR_FUSION_FE`. In this workspace, it lives at `Fount-end/`, and the backend lives at `Back-end/`.
+> Note: Bug and Brew consists of an Express.js backend in `backend/` and a Vue 3 + Three.js frontend in `frontend/`.
 
 ---
 
@@ -26,15 +26,15 @@ Root skills live in `.agents/skills/` (Antigravity) and `.claude/skills/` (Claud
 
 | Scope | When | Skill |
 | :--- | :--- | :--- |
-| **Full-Stack / Common** | Task spans both `Back-end/` and `Fount-end/`, or touches API contracts, permissions, or enums | `hr-fusion-fullstack-contract` |
-| **Back-end** | Every task in `Back-end/` | `hr-fusion-be-production-safety` |
-| **Back-end** | Adding/changing an endpoint, controller, service, DTO, response, message, or enum | `hr-fusion-be-module-patterns` |
-| **Back-end** | Touching Sequelize models, queries, transactions, soft delete, or migrations | `hr-fusion-be-database` |
-| **Back-end** | Every code change & before declaring a BE task done | `hr-fusion-be-code-standards` |
-| **Front-end** | Every task in `Fount-end/` | `hr-fusion-production-safety` |
-| **Front-end** | Creating or changing any UI (pages, forms, modals, tables, badges, styles) | `hr-fusion-ui` (+ `references/components.md`) |
-| **Front-end** | Adding/changing labels, constants, endpoints, or API calls | `hr-fusion-api-constants` |
-| **Front-end** | Every code change & before declaring an FE task done | `hr-fusion-code-standards` |
+| **Full-Stack / Common** | Task spans both `backend/` and `frontend/`, or touches API contracts, permissions, or enums | `bug-and-brew-fullstack-contract` |
+| **Back-end** | Every task in `backend/` | `bug-and-brew-be-production-safety` |
+| **Back-end** | Adding/changing an endpoint, controller, service, DTO, response, message, or enum | `bug-and-brew-be-module-patterns` |
+| **Back-end** | Touching database models, queries, transactions, soft delete, or migrations | `bug-and-brew-be-database` |
+| **Back-end** | Every code change & before declaring a BE task done | `bug-and-brew-be-code-standards` |
+| **Front-end** | Every task in `frontend/` | `bug-and-brew-production-safety` |
+| **Front-end** | Creating or changing any UI (pages, forms, modals, tables, badges, styles) | `bug-and-brew-ui` (+ `references/components.md`) |
+| **Front-end** | Adding/changing labels, constants, endpoints, or API calls | `bug-and-brew-api-constants` |
+| **Front-end** | Every code change & before declaring an FE task done | `bug-and-brew-code-standards` |
 
 ---
 

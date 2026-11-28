@@ -1,43 +1,38 @@
 ## What changed
 
-<!-- One line per file or area across Back-end/ and/or Fount-end/. Link the task or ticket. -->
+<!-- One line per file or area across backend/ and/or frontend/. Link the task or ticket. -->
 
 ## API contract
 
 <!-- "None", or list each new or changed route: method, path, request body, response data shape, and FE/BE alignment. -->
 
-## Database
+## Game Engine & 3D / Assets
 
-<!-- "None", or new tables, and new columns with their migration.service.ts entry. -->
+<!-- Changes to Three.js scenes, models, minimap, audio synthesis, camera, or physics/collision. -->
 
-## Checklist (see AGENTS.md & COMMON_RULES.md)
+## Checklist (see AGENTS.md & README.md)
 
 ### Common
-- [ ] API contract is backward compatible (`HandleResponse`, `200`/`201`/`202` success, `listOf<X>` pagination keys).
-- [ ] `ModuleName.<X>` (BE) and `moduleName.<X>` (FE) match `master_module.module_name` if a module was added.
-- [ ] Organization scoping enforced on BE (`user.organizationId`) and respected on FE (`useSelectedOrganization()` / `getLocalItem("organizationId")`).
-- [ ] Payroll, overtime, leave, and attendance formulas are unchanged, or the change is intentional and documented.
-- [ ] No secrets or PII in code, logs, or toasts. No `console.*`, `eslint-disable`, or `@ts-ignore`.
+- [ ] API contract is backward compatible (`/api/profile`, `/api/game/*`, `/api/phase2/*`, `/api/vending/*`, `/api/multiplayer/*`).
+- [ ] All responses return valid JSON with proper status codes and error messages.
+- [ ] No secrets or sensitive data hardcoded. No `console.log` in production routines.
 - [ ] Only files related to this task are changed.
 
-### Back-end (`Back-end/`, if touched)
-- [ ] Follows `src/aliased/` module shape: thin controller, service logic, class-validator DTO with `@ApiProperty`.
-- [ ] Every protected route has `@checkRoles`, `JwtGuard` + `RolesGuard`, `@ApiBearerAuth()`, and `@ApiOperation`.
-- [ ] Messages come from `Messages` and fixed values from `enums.ts`.
-- [ ] Multi-write operations use `this.sequelize.transaction()` without `dbService.update` inside it.
-- [ ] `eslint --max-warnings=0`, `prettier`, `tsc --noEmit`, and `npm run build` pass.
+### Backend (`backend/`, if touched)
+- [ ] Express.js routes and handlers properly validate incoming bodies.
+- [ ] Coding challenge definitions in `challenges.js` have correct problem text, starter code, test suites, and solutions.
+- [ ] Persistent storage in `data.json` is updated safely without race conditions.
+- [ ] `npm test` or sanity checks pass without errors.
 
-### Front-end (`Fount-end/`, if touched)
-- [ ] Uses `src/BaseComponents/*`. No raw button, input, select, table, or modal; no Tailwind or TypeScript.
-- [ ] CSS variables and Bootstrap utilities only (checked in dark and light themes).
-- [ ] All text, enums, and options come from `src/Constant/` with no duplicate constants.
-- [ ] API calls follow `apiRoutes.js` -> `<module>Api.js` -> page with `checkStatusCodeSuccess`.
-- [ ] Null-safe rendering (`?.` + fallbacks) and shared code backward compatibility verified.
-- [ ] `npx eslint` and `npx prettier --write` passed on changed files only.
+### Frontend (`frontend/`, if touched)
+- [ ] Vue 3 + Three.js components handle resize, mount, and unmount cleanup cleanly (disposing geometries, textures, materials).
+- [ ] Sound synthesis in `soundManager.js` handles audio context resume cleanly.
+- [ ] Modern UI styling adheres to game aesthetic (Outfit font, glassmorphism, responsive HUD).
+- [ ] `npm run build` passes with zero errors.
 
 ## Not verified / risks
 
-<!-- Be explicit: not run against MySQL, not tested in browser, assumed field names, shared code impact. -->
+<!-- Be explicit: not tested in specific browser, network multiplayer latency, WebGL hardware acceleration differences. -->
 
 ## AI-assisted?
 
