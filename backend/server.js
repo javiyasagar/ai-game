@@ -10,7 +10,7 @@ const PORT = process.env.PORT || 4000;
 app.use(cors());
 app.use(express.json());
 
-const DATA_FILE = path.join(__dirname, 'data.json');
+const DATA_FILE = process.env.VERCEL ? path.join('/tmp', 'data.json') : path.join(__dirname, 'data.json');
 
 function loadData() {
   if (!fs.existsSync(DATA_FILE)) {
@@ -46,7 +46,11 @@ function loadData() {
 }
 
 function saveData(data) {
-  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+  try {
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+  } catch (err) {
+    // Graceful fallback for read-only environments
+  }
 }
 
 // Health check
@@ -287,6 +291,10 @@ app.get('/api/leaderboard', (req, res) => {
   res.json({ leaderboard: db.leaderboard });
 });
 
-app.listen(PORT, () => {
-  console.log(`☕ Bug and Brew Backend running on http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`☕ Bug and Brew Backend running on http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
